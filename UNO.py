@@ -15,13 +15,12 @@ class Card:
     #general
     colours = ["green", "red", "blue", "yellow"]
     rare_cards = ["colour_change"]
-    normal_cards = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-
+    normal_cards = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 23] 
     
     def __init__ (self, number, colour: str, owner: str):
 
         #errors
-        if number != "colour_change":
+        if number not in ("colour_change", "+2", "+4"):
             assert number >= 1 and number <= 9, f"Your number ({number}) has to be between 1 and 9"
         
         if colour != "special!":
@@ -97,6 +96,7 @@ class Game:
 
         print()
         print("Or 'pass' to gain a new card.")
+        print()
 
 
     def generate_card(self, user):
@@ -105,14 +105,38 @@ class Game:
         number = random.choice(Card.normal_cards)
         colour = random.choice(Card.colours)
 
-        if number >= 10: #I did this to make sure there are SOME specials and this adds them
+        if number == 10 or number == 11: #I did this to make sure there are SOME specials and this adds them
             number = "colour_change"
             colour = "special!"
 
+        elif number == 23: #these are the +4 cards
+            number = "+4"
+            colour = "special!"
+
+            
         #stores card
         Card(number, colour, user)
 
 
+    def plus(self, player, number: int):
+        if player == "Bot": #if the bot is getting "hit"
+            print("The bot has gained", number, "cards")
+            
+            for loop in range(number):
+                self.generate_card("bot") #generate the desired number of cards depedning on number put down
+
+            
+
+        else:
+            print("The bot has used a +4")
+            for loop in range(number):
+                self.generate_card("player") #generate the desired number of cards depedning on number put down
+                print("Your new card is:", Card.player_cards[-1])
+
+            
+                
+
+        
     def bot_starts(self):
         i = random.randrange(len(Card.bot_cards)) #choose a random index from the list
 
@@ -130,15 +154,21 @@ class Game:
         #displays for the user
 
         if self.current_card.colour == "special!":
-            print("The bot puts down", self.current_card, "and chooses", self.current_colour)
+            if self.current_card.number == "+4":
+                game.plus("Player", 4)
+            
+            else:    
+                print("The bot puts down", self.current_card, "and chooses", self.current_colour)
         
         else:
             print("The bot puts down", self.current_card)
 
-        print("-------------------------------")
+        
 
         Card.bot_cards.pop(i) #deletes the index (card) completely from the list
         self.lp = "bot" #last played was bot
+        print("-------------------------------")
+
 
     def player_starts(self):
         while True:
@@ -159,7 +189,7 @@ class Game:
                 if str(card.number) == which[0] and card.colour == which[-1].lower():
                     self.current_card = card #if the card matches with your deck it assigns it
 
-                    if card.colour == "special!":
+                    if card.colour == "special!" and card.number == "colour_change":
                         print("What colour do you choose?")
                         self.current_colour = input().strip().lower() #if the card is special you get to input the new colour
 
@@ -167,6 +197,18 @@ class Game:
                             #while the colour is wrong
                             print("Try again")
                             self.current_colour = input().strip().lower()
+
+                              
+                    elif card.colour == "special!" and card.number == "+4":
+                        print("What colour do you choose?")
+                        self.current_colour = input().strip().lower() #if the card is special you get to input the new colour
+
+                        while self.current_colour not in Card.colours:
+                            #while the colour is wrong
+                            print("Try again")
+                            self.current_colour = input().strip().lower()
+
+                        game.plus("Bot", 4)   
 
 
                     else:
@@ -188,15 +230,15 @@ class Game:
     def play(self):
         
         while True:
-            if self.lp == "bot":
+            if self.lp == "bot": # if last played was bot
                 print(f"What card do you want to put down?  (Current Card: {self.current_card}, Current Colour: {self.current_colour})")
                 possible_card = input().strip().split()
                 print("-------------------------------")
 
-                if possible_card and possible_card[0].lower() == "pass": 
-                    self.generate_card("player")
-                    print("Your new card is", Card.player_cards[-1])
-                    self.lp = "player"
+                if possible_card and possible_card[0].lower() == "pass":  
+                    self.generate_card("player") #give new card
+                    print("Your new card is", Card.player_cards[-1]) #display new card
+                    self.lp = "player" # last played is player
                     break
 
                 if len(possible_card) < 2:
@@ -211,38 +253,55 @@ class Game:
 
                     if str(card.number) == possible_card[0] and card.colour == possible_card[1]:
 
-                        if Card.player_cards[i].playable(self.current_card, self.current_colour):
+                        if Card.player_cards[i].playable(self.current_card, self.current_colour): # if card is special
                             
-                            if Card.player_cards[i].colour == "special!":
+                            if card.colour == "special!" and card.number == "colour_change":
                                 print("What colour do you choose?")
-                                self.current_colour = str(input()).strip().lower()
+                                self.current_colour = input().strip().lower() #if the card is special you get to input the new colour
 
                                 while self.current_colour not in Card.colours:
+                                    #while the colour is wrong
                                     print("Try again")
-                                    self.current_colour = str(input()).strip().lower()
+                                    self.current_colour = input().strip().lower()
+              
+                                    
+                            elif card.colour == "special!" and card.number == "+4":
+                                print("What colour do you choose?")
+                                self.current_colour = input().strip().lower() #if the card is special you get to input the new colour
 
+                                while self.current_colour not in Card.colours:
+                                    #while the colour is wrong
+                                    print("Try again")
+                                    self.current_colour = input().strip().lower()
 
-                                self.current_card = Card.player_cards[i]
-                                print("You put down", self.current_card, "and chose", self.current_colour)
+                                game.plus("Bot", 4)
+
+                
+
+                                self.current_card = Card.player_cards[i] 
+                                print("You put down", self.current_card, "and chose", self.current_colour) # finished outut for specials
                                 print("-------------------------------")
                                 found = True
-                                Card.player_cards.pop(i)
-                                self.lp = "player"
+                                Card.player_cards.pop(i) #delete card from array
+                                self.lp = "player" #last played was player
                                 break
 
-                            print("You have put down", Card.player_cards[i])
+                            print("You have put down", Card.player_cards[i]) #usual code ran if the card is not special
                             print("-------------------------------")
                             found = True
+                            #set both currents to whatever the card is
                             self.current_card = Card.player_cards[i]
-                            self.current_colour = Card.player_cards[i].colour
-                            Card.player_cards.pop(i)
-                            self.lp = "player"
+                            if card.colour != "special!":
+                                self.current_colour = card.colour
+                                
+                            Card.player_cards.pop(i) #delete card from array
+                            self.lp = "player" #last played was player
                             break
 
                 if not found:
-                    print("Try again")
+                    print("Try again") 
 
-                self.show_player_cards()
+                self.show_player_cards() #always go back to this at the end
                 
                 if not Card.player_cards:
                     break
@@ -250,46 +309,53 @@ class Game:
 
 
 
-            elif self.lp == "player":
-                possible_choices = []
+            elif self.lp == "player": #if player played last
+                possible_choices = [] 
                 
                 for i in range(len(Card.bot_cards)):
-                    Card.bot_cards[i].playable(self.current_card, self.current_colour)
+                    Card.bot_cards[i].playable(self.current_card, self.current_colour) 
 
                     if Card.bot_cards[i].playable(self.current_card, self.current_colour):
-                        possible_choices.append(i)
+                        possible_choices.append(i) #possible playable cards
 
 
-                if len(possible_choices) == 0:
+                if len(possible_choices) == 0: #if the bot has no choices
                     print("-------------------------------")
                     print("The bot passed and gained a card")
                     print("-------------------------------")  
-                    self.generate_card("bot")	 
-                    self.lp = "bot"
+                    self.generate_card("bot") #give bot a card
+                    self.lp = "bot" # last played was bot
                     break
         
-                choice = random.choice(possible_choices)
+                choice = random.choice(possible_choices) #if the bot has choice, it goes to this
 
                 if Card.bot_cards[choice].colour == "special!":
-                    self.current_colour = random.choice(Card.colours)
+                    self.current_colour = random.choice(Card.colours) #choose a colour
                     self.current_card = Card.bot_cards[choice]
+                    
+                    if self.current_card.number == "+2":
+                        game.plus("Player", 2)
+
+                    elif self.current_card.number == "+4":
+                        game.plus("Player", 4)
+                    
                     print("-------------------------------")
                     print("The bot puts down", self.current_card, "and chooses", self.current_colour)
                     print("-------------------------------")  
-                    Card.bot_cards.pop(choice)
-                    self.lp = "bot"
+                    Card.bot_cards.pop(choice) #delete from bot cards
+                    self.lp = "bot" # last played was bot
                     break
 
-                print("-------------------------------")  
+                print("-------------------------------") #this is the usual repsonse if the bot puts down a normal card 
                 print("The bot puts down", Card.bot_cards[choice])
                 print("-------------------------------")  
                 self.current_card = Card.bot_cards[choice]
                 self.current_colour = Card.bot_cards[choice].colour
                 Card.bot_cards.pop(choice)
-                self.lp = "bot"
+                self.lp = "bot" # last played was bot
                 break
 
-
+    
 #creates a "game" 
 game = Game()
 
